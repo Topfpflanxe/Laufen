@@ -90,4 +90,3 @@ function begin(){if(selected<0)return;if(watch!==null)return;started=Date.now();
 function pause(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;if(started){elapsed+=(Date.now()-started)/1000;started=0}clearInterval(tick);tick=null;$('start').disabled=selected<0;$('stop').disabled=true;update();runStatus('Lauf pausiert.')}
 $('locate').onclick=locate;$('create').onclick=createRoutes;$('start').onclick=begin;$('stop').onclick=pause;$('reset').onclick=()=>{pause();metres=0;elapsed=0;last=null;if(navLine){map.removeLayer(navLine);navLine=null}update();runStatus('Laufdaten zurückgesetzt.')};$('goal').oninput=update;update();locate();
 </script></body></html>
-
