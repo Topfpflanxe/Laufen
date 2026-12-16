@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1118"><meta name="description" content="LaufBuddy – dein persönlicher Laufbegleiter">
+<link rel="manifest" href="manifest.webmanifest">
+<title>LaufBuddy 🦊</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:dark;--bg:#0b1118;--panel:#131e29;--muted:#9baaba;--green:#78e0a3;--line:#263646}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f8fb;font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:18px 18px 10px;display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:900;letter-spacing:1px;font-size:20px}.brand span{color:var(--green)}
+main{padding:0 14px 28px;max-width:760px;margin:auto}.hero{background:linear-gradient(135deg,#172b31,#14202c 65%);border:1px solid #29433b;border-radius:22px;padding:17px;margin:6px 0 12px}
+.kicker{font-size:11px;color:var(--green);font-weight:800;letter-spacing:1.6px}.hero h1{font-size:26px;margin:5px 0}.fox{font-size:42px;float:right;filter:drop-shadow(0 5px 12px #0008)}
+p{color:var(--muted);margin:5px 0 12px}.row{display:flex;gap:10px;align-items:center}.field{background:#0d1720;border:1px solid var(--line);border-radius:13px;padding:12px;color:white;width:100%;font-size:16px}
+.fieldwrap{flex:1}.fieldwrap label{display:block;color:var(--muted);font-size:11px;margin:0 0 5px 3px}
+button{border:0;border-radius:13px;padding:13px 15px;font-weight:800;font-size:14px;background:var(--green);color:#092016;cursor:pointer}
+button.secondary{background:#243444;color:#eaf3f8;border:1px solid #34495c}
+button:disabled{opacity:.5}.toggles{display:flex;gap:8px;flex-wrap:wrap;margin:11px 0}.chip{padding:9px 11px;background:#1a2936;border:1px solid #2c4052;border-radius:99px;color:#cbd7df;font-size:12px}
+#map{height:42vh;min-height:290px;border-radius:19px;border:1px solid #293a49;overflow:hidden;background:#182532}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:12px}.stat small{color:var(--muted);font-size:10px;letter-spacing:1px}.stat strong{display:block;font-size:19px;margin-top:3px}
+.progress{height:9px;background:#263543;border-radius:99px;overflow:hidden;margin:10px 0}.progress>div{height:100%;width:0;background:var(--green);transition:width .25s}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:14px;margin:12px 0}
+.actions{display:flex;gap:8px}.actions button{flex:1}
+.note{font-size:12px;line-height:1.5;color:#92a3b2}.status{color:var(--green);font-weight:700;font-size:13px}
+footer{text-align:center;color:#728393;font-size:11px;padding:18px}
+@media(min-width:650px){#map{height:440px}.hero h1{font-size:30px}}
+</style>
+</head>
+<body>
+<header><div class="brand">LAUF<span>BUDDY</span> 🦊</div><div class="chip">BETA · 0.1</div></header>
+<main>
+<section class="hero"><div class="fox">🦊</div><div class="kicker">DEIN LAUF. DEIN TEMPO.</div><h1>Raus mit dir!</h1><p>Ich halte dich auf Trab. Jeder Kilometer zählt. 💚</p>
+<div class="row"><div class="fieldwrap"><label for="goal">LAUFZIEL IN KM</label><input class="field" id="goal" type="number" min="0.5" max="60" step="0.5" value="8"></div><button id="locate">📍 Standort</button></div>
+<div class="toggles"><span class="chip">🌳 Parks bevorzugen</span><span class="chip">🚦 Weniger Ampeln</span><span class="chip">🚗 Hauptstraßen meiden</span></div>
+</section>
+<div id="map"></div>
+<div class="stats">
+<div class="stat"><small>DISTANZ</small><strong id="distance">0,00 km</strong></div>
+<div class="stat"><small>ZEIT</small><strong id="time">00:00</strong></div>
+<div class="stat"><small>PACE</small><strong id="pace">–:––</strong></div>
+</div>
+<div class="panel"><div class="row" style="justify-content:space-between"><b id="progressLabel">Dein Fortschritt</b><span id="percent" class="status">0 %</span></div><div class="progress"><div id="bar"></div></div><div class="note" id="encourage">Der Fuchs glaubt an dich. 🦊</div></div>
+<div class="actions"><button id="start">▶ Lauf starten</button><button id="finish" class="secondary" disabled>■ Beenden</button></div>
+<div class="panel"><b>🧭 Deine Route</b><p id="routeInfo" class="note">Standort freigeben, um deine Position auf der Karte zu sehen. Die automatische Rundkursplanung folgt in einer späteren Version.</p><div class="actions"><button id="center" class="secondary">Karte zentrieren</button><button id="reset" class="secondary">Zurücksetzen</button></div></div>
+<p class="note">Kartenmaterial © OpenStreetMap-Mitwirkende. GPS funktioniert nur mit Standortfreigabe und einer sicheren HTTPS-Verbindung. Diese Web-Beta zeichnet deine Strecke nur auf, solange die Seite aktiv bleibt; bitte beim Laufen nicht aufs Display schauen.</p>
+</main><footer>LaufBuddy · Dein kleiner Laufcoach 🦊</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const map=L.map('map',{zoomControl:false}).setView([51.84,12.24],13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+L.control.zoom({position:'bottomright'}).addTo(map);
+let current=null, marker=null, line=L.polyline([],{color:'#16a66a',weight:6}).addTo(map), points=[],watch=null,running=false,startAt=0,elapsed=0,meters=0,last=null,tick=null;
+const fmt=n=>n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+function setPos(lat,lon,acc){current=[lat,lon];if(!marker)marker=L.circleMarker(current,{radius:9,color:'#fff',weight:3,fillColor:'#20c77a',fillOpacity:1}).addTo(map).bindPopup('Du bist hier');else marker.setLatLng(current);if(!running)map.setView(current,16);$('routeInfo').textContent='Standort gefunden. Starte deinen Lauf, um deine GPS-Spur aufzuzeichnen.'}
+function locate(){if(!navigator.geolocation){$('routeInfo').textContent='Dein Browser unterstützt keine Standortbestimmung.';return} $('routeInfo').textContent='Suche deinen GPS-Standort …';navigator.geolocation.getCurrentPosition(p=>{setPos(p.coords.latitude,p.coords.longitude,p.coords.accuracy);},e=>{$('routeInfo').textContent='Standort nicht verfügbar: '+e.message+' Bitte Standortfreigabe aktivieren.'},{enableHighAccuracy:true,timeout:15000,maximumAge:0})}
+$('locate').onclick=locate;$('center').onclick=()=>{if(current)map.setView(current,16);else locate()};
+function update(){let sec=elapsed+(running?(Date.now()-startAt)/1000:0),km=meters/1000,goal=Math.max(.5,Number($('goal').value)||8),pct=Math.min(100,km/goal*100);$('distance').textContent=fmt(km)+' km';$('time').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(Math.floor(sec%60)).padStart(2,'0');$('pace').textContent=km>.02?(Math.floor(sec/60/km)+':'+String(Math.round(sec/60/km%1*60)).padStart(2,'0')):'–:––';$('percent').textContent=Math.round(pct)+' %';$('bar').style.width=pct+'%';$('progressLabel').textContent=fmt(km)+' / '+fmt(goal)+' km';$('encourage').textContent=pct>=100?'ZIEL ERREICHT! Du bist großartig! 🎉🦊':km>=goal*.5?'Halbzeit! Der Fuchs feiert dich! 🦊':'Weiter so – dein Fuchs läuft in Gedanken mit! 🦊'}
+function begin(){if(!navigator.geolocation){alert('GPS wird von diesem Browser nicht unterstützt.');return}if(!current){locate();alert('Bitte zuerst Standort freigeben und danach den Lauf starten.');return}running=true;startAt=Date.now();last=null;$('start').disabled=true;$('finish').disabled=false;$('goal').disabled=true;$('routeInfo').textContent='Lauf läuft – GPS-Aufzeichnung aktiv.';watch=navigator.geolocation.watchPosition(p=>{let c=p.coords;if(c.accuracy>45)return;let pos=[c.latitude,c.longitude];if(last){let d=map.distance(last,pos);if(d>2&&d<80)meters+=d}last=pos;current=pos;points.push(pos);line.addLatLng(pos);if(marker)marker.setLatLng(pos);map.panTo(pos,{animate:true});update()},e=>{$('routeInfo').textContent='GPS-Hinweis: '+e.message},{enableHighAccuracy:true,maximumAge:1000,timeout:15000});tick=setInterval(update,1000);update()}
+function finish(){if(!running)return;elapsed+=(Date.now()-startAt)/1000;running=false;if(watch!==null)navigator.geolocation.clearWatch(watch);clearInterval(tick);$('start').disabled=false;$('start').textContent='▶ Neuer Lauf';$('finish').disabled=true;$('goal').disabled=false;$('routeInfo').textContent='Lauf beendet: '+fmt(meters/1000)+' km. Deine Spur bleibt bis zum Neuladen sichtbar.';update()}
+function reset(){if(running)finish();meters=0;elapsed=0;points=[];last=null;line.setLatLngs([]);$('start').textContent='▶ Lauf starten';$('routeInfo').textContent='Bereit für deinen nächsten Lauf.';update()}
+$('start').onclick=begin;$('finish').onclick=finish;$('reset').onclick=reset;$('goal').oninput=update;update();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
